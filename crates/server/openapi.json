@@ -1,0 +1,421 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Hagun API",
+    "version": "0.1.0",
+    "description": "HTTP API for the Hagun Attack/Defense server and lightweight clients."
+  },
+  "servers": [{"url": "/api/v1"}],
+  "security": [{"bearerAuth": []}],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Server health",
+        "security": [],
+        "responses": {"200": {"description": "Healthy", "content": {"application/json": {"schema": {"type": "object", "properties": {"status": {"type": "string", "const": "ok"}}}}}}}
+      }
+    },
+    "/health/checksystem": {
+      "get": {
+        "summary": "Check the active checksystem through the server",
+        "responses": {"200": {"description": "Checksystem status", "content": {"application/json": {"schema": {"type": "object", "properties": {"status": {"type": "string"}}}}}}}
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "OpenAPI document",
+        "responses": {"200": {"description": "This document", "content": {"application/json": {"schema": {"type": "object"}}}}}
+      }
+    },
+    "/config": {
+      "get": {
+        "summary": "Active configuration revision and last reload error",
+        "responses": {"200": {"description": "Configuration state", "content": {"application/json": {"schema": {"type": "object"}}}}}
+      }
+    },
+    "/runner/config": {
+      "get": {
+        "summary": "Public runner configuration without secrets",
+        "responses": {"200": {"description": "Runner configuration", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunnerConfig"}}}}}
+      }
+    },
+    "/runner/flags": {
+      "post": {
+        "summary": "Idempotently ingest a flag batch",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/components/schemas/FlagIngest"}}}}},
+        "responses": {
+          "200": {"description": "Current flag records", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/FlagRecord"}}}}},
+          "400": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/runner/rounds": {
+      "post": {
+        "summary": "Create or replace a runner round with effective execution settings",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunnerRoundStart"}}}},
+        "responses": {"200": {"description": "Stored"}, "400": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/runner/rounds/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/RunId"}],
+      "put": {
+        "summary": "Finish a runner round idempotently",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunnerRoundFinish"}}}},
+        "responses": {"200": {"description": "Updated"}, "404": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/runs": {
+      "get": {
+        "summary": "List runs with pagination",
+        "parameters": [{"$ref": "#/components/parameters/Exploit"}, {"$ref": "#/components/parameters/Limit"}, {"$ref": "#/components/parameters/Offset"}],
+        "responses": {"200": {"description": "Run page", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunList"}}}}}
+      },
+      "post": {
+        "summary": "Create or replace a running execution",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunStart"}}}},
+        "responses": {"200": {"description": "Stored"}, "400": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/runs/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/RunId"}],
+      "get": {
+        "summary": "Get one run",
+        "responses": {"200": {"description": "Run", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunRecord"}}}}, "404": {"$ref": "#/components/responses/Error"}}
+      },
+      "put": {
+        "summary": "Finish a run idempotently",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RunFinish"}}}},
+        "responses": {"200": {"description": "Updated"}, "404": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/flags": {
+      "get": {
+        "summary": "List flags with pagination",
+        "parameters": [{"$ref": "#/components/parameters/FlagStatus"}, {"$ref": "#/components/parameters/FlagRunId"}, {"$ref": "#/components/parameters/Limit"}, {"$ref": "#/components/parameters/Offset"}],
+        "responses": {"200": {"description": "Flag page", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FlagList"}}}}}
+      }
+    },
+    "/scoreboard/snapshots": {
+      "get": {
+        "summary": "List scoreboard snapshots with pagination",
+        "parameters": [{"$ref": "#/components/parameters/Limit"}, {"$ref": "#/components/parameters/Offset"}],
+        "responses": {"200": {"description": "Snapshot page", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ScoreboardList"}}}}}
+      }
+    },
+    "/scoreboard/latest": {
+      "get": {
+        "summary": "Get the latest normalized scoreboard snapshot",
+        "responses": {"200": {"description": "Latest snapshot", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ScoreboardSnapshot"}}}}, "404": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/scoreboard/diffs": {
+      "get": {
+        "summary": "Diff snapshots selected by one complete ID or round pair; defaults to the latest two",
+        "parameters": [{"$ref": "#/components/parameters/FromSnapshotId"}, {"$ref": "#/components/parameters/ToSnapshotId"}, {"$ref": "#/components/parameters/FromRound"}, {"$ref": "#/components/parameters/ToRound"}],
+        "responses": {"200": {"description": "Scoreboard diff", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ScoreboardDiff"}}}}, "404": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/stats/overview": {
+      "get": {
+        "summary": "Game, exploit, flag, service and attack overview",
+        "parameters": [{"$ref": "#/components/parameters/Rounds"}],
+        "responses": {"200": {"description": "Overview", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StatsOverview"}}}}}
+      }
+    },
+    "/stats/exploits": {
+      "get": {
+        "summary": "Exploit execution and points statistics",
+        "parameters": [{"$ref": "#/components/parameters/Rounds"}, {"$ref": "#/components/parameters/StatsTeam"}, {"$ref": "#/components/parameters/StatsService"}, {"$ref": "#/components/parameters/StatsExploit"}],
+        "responses": {"200": {"description": "Exploit stats", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StatsResponse"}}}}}
+      }
+    },
+    "/stats/services": {
+      "get": {
+        "summary": "Friendly and global service statuses, SLA and score trends",
+        "parameters": [{"$ref": "#/components/parameters/Rounds"}, {"$ref": "#/components/parameters/StatsTeam"}, {"$ref": "#/components/parameters/StatsService"}],
+        "responses": {"200": {"description": "Service stats", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StatsResponse"}}}}}
+      }
+    },
+    "/stats/targets": {
+      "get": {
+        "summary": "Enemy targets ranked by estimated next flag value and activity",
+        "parameters": [{"$ref": "#/components/parameters/Rounds"}, {"$ref": "#/components/parameters/StatsTeam"}, {"$ref": "#/components/parameters/StatsService"}],
+        "responses": {"200": {"description": "Target stats", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StatsResponse"}}}}}
+      }
+    },
+    "/stats/attacks": {
+      "get": {
+        "summary": "Live game thefts and accepted Hagun submissions",
+        "parameters": [{"$ref": "#/components/parameters/Rounds"}, {"$ref": "#/components/parameters/StatsSource"}, {"$ref": "#/components/parameters/StatsMine"}],
+        "responses": {"200": {"description": "Attack stats", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StatsResponse"}}}}}
+      }
+    },
+    "/export.ndjson": {
+      "get": {
+        "summary": "Stream all collected statistics as NDJSON without Tulip bodies",
+        "responses": {"200": {"description": "NDJSON records with table and data", "content": {"application/x-ndjson": {"schema": {"type": "string"}}}}}
+      }
+    },
+    "/traffic/search": {
+      "post": {
+        "summary": "Search Tulip flows",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object"}}}},
+        "responses": {"200": {"description": "Tulip flow summaries", "content": {"application/json": {"schema": {"type": "array", "items": {"type": "object"}}}}}, "502": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/traffic/flows/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/FlowId"}],
+      "get": {
+        "summary": "Get a Tulip flow",
+        "responses": {"200": {"description": "Tulip flow", "content": {"application/json": {"schema": {"type": "object"}}}}, "404": {"$ref": "#/components/responses/Error"}, "502": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/traffic/flows/{id}/star": {
+      "post": {
+        "summary": "Star a Tulip flow",
+        "responses": {"200": {"description": "Starred"}}
+      },
+      "delete": {
+        "summary": "Remove a star from a Tulip flow",
+        "responses": {"200": {"description": "Star removed"}}
+      }
+    },
+    "/traffic/flows/{id}/transactions/{index}/replay": {
+      "parameters": [{"$ref": "#/components/parameters/FlowId"}, {"name": "index", "in": "path", "required": true, "schema": {"type": "integer", "minimum": 0}}],
+      "get": {
+        "summary": "Generate replay code for one HTTP transaction",
+        "responses": {"200": {"description": "Replay source", "content": {"text/plain": {"schema": {"type": "string"}}}}, "502": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/traffic/flows/{id}/replay": {
+      "parameters": [{"$ref": "#/components/parameters/FlowId"}, {"name": "kind", "in": "query", "schema": {"type": "string", "enum": ["python", "pwn"], "default": "python"}}],
+      "get": {
+        "summary": "Generate replay code without executing it",
+        "responses": {"200": {"description": "Replay source", "content": {"text/plain": {"schema": {"type": "string"}}}}, "502": {"$ref": "#/components/responses/Error"}}
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "token"}
+    },
+    "parameters": {
+      "RunId": {"name": "id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Uuid"}},
+      "FlowId": {"name": "id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/Uuid"}},
+      "Exploit": {"name": "exploit", "in": "query", "schema": {"type": "string"}},
+      "FlagStatus": {"name": "status", "in": "query", "schema": {"$ref": "#/components/schemas/FlagStatus"}},
+      "FlagRunId": {"name": "run_id", "in": "query", "schema": {"$ref": "#/components/schemas/Uuid"}},
+      "FromSnapshotId": {"name": "from_snapshot_id", "in": "query", "schema": {"type": "integer", "format": "int64"}},
+      "ToSnapshotId": {"name": "to_snapshot_id", "in": "query", "schema": {"type": "integer", "format": "int64"}},
+      "FromRound": {"name": "from_round", "in": "query", "schema": {"type": "integer", "format": "int64"}},
+      "ToRound": {"name": "to_round", "in": "query", "schema": {"type": "integer", "format": "int64"}},
+      "Limit": {"name": "limit", "in": "query", "schema": {"type": "integer", "format": "int64", "minimum": 1, "maximum": 1000, "default": 100}},
+      "Offset": {"name": "offset", "in": "query", "schema": {"type": "integer", "format": "int64", "minimum": 0, "default": 0}},
+      "Rounds": {"name": "rounds", "in": "query", "schema": {"type": "integer", "format": "int64", "minimum": 1, "maximum": 1000, "default": 10}},
+      "StatsTeam": {"name": "team", "in": "query", "schema": {"type": "string"}},
+      "StatsService": {"name": "service", "in": "query", "schema": {"type": "string"}},
+      "StatsExploit": {"name": "exploit", "in": "query", "schema": {"type": "string"}},
+      "StatsSource": {"name": "source", "in": "query", "schema": {"type": "string", "enum": ["forcad_live", "skipper_public", "hackerdom_live", "themis_internal", "hagun_submission"]}},
+      "StatsMine": {"name": "mine", "in": "query", "schema": {"type": "boolean", "default": false}}
+    },
+    "responses": {
+      "Error": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+    },
+    "schemas": {
+      "Uuid": {"type": "string", "format": "uuid"},
+      "DateTime": {"type": "string", "format": "date-time"},
+      "Error": {"type": "object", "required": ["error", "code", "message", "transient", "retry_after", "hint"], "properties": {"error": {"type": "string"}, "code": {"type": "string"}, "message": {"type": "string"}, "transient": {"type": "boolean"}, "retry_after": {"type": ["integer", "null"], "minimum": 0}, "hint": {"type": ["string", "null"]}}},
+      "RunStatus": {"type": "string", "enum": ["running", "completed", "error", "timeout", "cancelled"]},
+      "FlagStatus": {"type": "string", "enum": ["queued", "submitting", "accepted", "rejected", "retry_wait", "expired"]},
+      "RunStart": {
+        "type": "object",
+        "required": ["id", "runner_id", "exploit", "target_host", "command", "started_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "runner_id": {"type": "string"},
+          "runner_round_id": {"type": ["string", "null"], "format": "uuid"},
+          "game_round": {"type": ["integer", "null"], "format": "int64"},
+          "config_revision": {"type": ["integer", "null"], "format": "int64"},
+          "exploit": {"type": "string"},
+          "exploit_hash": {"type": ["string", "null"]},
+          "service": {"type": ["string", "null"]},
+          "target_host": {"type": "string"},
+          "target_team": {"type": ["string", "null"]},
+          "command": {"type": "array", "items": {"type": "string"}},
+          "started_at": {"$ref": "#/components/schemas/DateTime"}
+        }
+      },
+      "RunnerRoundStart": {
+        "type": "object",
+        "required": ["id", "runner_id", "exploit", "config_revision", "interval_secs", "timeout_secs", "concurrency", "target_count", "started_at"],
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "runner_id": {"type": "string"},
+          "exploit": {"type": "string"},
+          "exploit_hash": {"type": ["string", "null"]},
+          "game_round": {"type": ["integer", "null"], "format": "int64"},
+          "config_revision": {"type": "integer", "format": "int64"},
+          "interval_secs": {"type": "integer", "format": "int64"},
+          "timeout_secs": {"type": "integer", "format": "int64"},
+          "concurrency": {"type": "integer", "format": "int64"},
+          "target_count": {"type": "integer", "format": "int64"},
+          "started_at": {"$ref": "#/components/schemas/DateTime"}
+        }
+      },
+      "RunnerRoundFinish": {
+        "type": "object",
+        "required": ["finished_at", "completed", "error", "timeout", "cancelled", "flags", "accepted", "rejected", "duplicates", "pending", "duration_ms"],
+        "properties": {
+          "finished_at": {"$ref": "#/components/schemas/DateTime"},
+          "completed": {"type": "integer", "format": "int64"},
+          "error": {"type": "integer", "format": "int64"},
+          "timeout": {"type": "integer", "format": "int64"},
+          "cancelled": {"type": "integer", "format": "int64"},
+          "flags": {"type": "integer", "format": "int64"},
+          "accepted": {"type": "integer", "format": "int64"},
+          "rejected": {"type": "integer", "format": "int64"},
+          "duplicates": {"type": "integer", "format": "int64"},
+          "pending": {"type": "integer", "format": "int64"},
+          "duration_ms": {"type": "integer", "format": "int64"}
+        }
+      },
+      "RunFinish": {
+        "type": "object",
+        "required": ["finished_at", "status", "flag_count", "stdout_tail", "stderr_tail"],
+        "properties": {
+          "finished_at": {"$ref": "#/components/schemas/DateTime"},
+          "status": {"$ref": "#/components/schemas/RunStatus"},
+          "exit_code": {"type": ["integer", "null"]},
+          "flag_count": {"type": "integer", "format": "int64"},
+          "stdout_tail": {"type": "string"},
+          "stderr_tail": {"type": "string"}
+        }
+      },
+      "RunRecord": {
+        "type": "object",
+        "allOf": [{"$ref": "#/components/schemas/RunStart"}, {"$ref": "#/components/schemas/RunFinish"}]
+      },
+      "FlagIngest": {
+        "type": "object",
+        "required": ["flag", "exploit", "runner_id", "run_id", "found_at"],
+        "properties": {
+          "flag": {"type": "string"},
+          "exploit": {"type": "string"},
+          "team": {"type": ["string", "null"]},
+          "service": {"type": ["string", "null"]},
+          "runner_id": {"type": "string"},
+          "run_id": {"$ref": "#/components/schemas/Uuid"},
+          "occurrence_id": {"type": ["string", "null"], "format": "uuid"},
+          "found_game_round": {"type": ["integer", "null"], "format": "int64"},
+          "found_at": {"$ref": "#/components/schemas/DateTime"}
+        }
+      },
+      "FlagRecord": {
+        "type": "object",
+        "properties": {
+          "id": {"$ref": "#/components/schemas/Uuid"},
+          "flag": {"type": "string"},
+          "exploit": {"type": "string"},
+          "team": {"type": ["string", "null"]},
+          "service": {"type": ["string", "null"]},
+          "runner_id": {"type": "string"},
+          "run_id": {"$ref": "#/components/schemas/Uuid"},
+          "is_new": {"type": "boolean"},
+          "found_at": {"$ref": "#/components/schemas/DateTime"},
+          "expires_at": {"$ref": "#/components/schemas/DateTime"},
+          "status": {"$ref": "#/components/schemas/FlagStatus"},
+          "attempt_count": {"type": "integer", "format": "int64"},
+          "next_attempt_at": {"$ref": "#/components/schemas/DateTime"},
+          "last_response": {"type": ["string", "null"]},
+          "submitted_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      },
+      "RunList": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/RunRecord"}},
+          "total": {"type": "integer", "format": "int64"},
+          "limit": {"type": "integer", "format": "int64"},
+          "offset": {"type": "integer", "format": "int64"}
+        }
+      },
+      "FlagList": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/FlagRecord"}},
+          "total": {"type": "integer", "format": "int64"},
+          "limit": {"type": "integer", "format": "int64"},
+          "offset": {"type": "integer", "format": "int64"}
+        }
+      },
+      "RunnerConfig": {
+        "type": "object",
+        "properties": {
+          "revision": {"type": "integer", "format": "int64"},
+          "game_round": {"type": ["integer", "null"], "format": "int64"},
+          "game": {"type": "object"},
+          "runner": {"type": "object"},
+          "teams": {"type": "object", "additionalProperties": {"type": "object"}},
+          "services": {"type": "object", "additionalProperties": {"type": "object"}}
+        }
+      },
+      "ScoreboardSnapshot": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "format": "int64"},
+          "captured_at": {"$ref": "#/components/schemas/DateTime"},
+          "game_round": {"type": ["integer", "null"], "format": "int64"},
+          "payload": {"type": "object"}
+        }
+      },
+      "ScoreboardList": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/ScoreboardSnapshot"}},
+          "total": {"type": "integer", "format": "int64"},
+          "limit": {"type": "integer", "format": "int64"},
+          "offset": {"type": "integer", "format": "int64"}
+        }
+      },
+      "StatsMeta": {
+        "type": "object",
+        "required": ["generated_at", "from_round", "to_round", "latest_game_round", "config_revision", "coverage"],
+        "properties": {
+          "generated_at": {"$ref": "#/components/schemas/DateTime"},
+          "from_round": {"type": "integer", "format": "int64"},
+          "to_round": {"type": "integer", "format": "int64"},
+          "latest_game_round": {"type": ["integer", "null"], "format": "int64"},
+          "config_revision": {"type": "integer", "format": "int64"},
+          "coverage": {"type": "object", "additionalProperties": {"type": "string"}}
+        }
+      },
+      "StatsResponse": {
+        "type": "object",
+        "required": ["meta", "items"],
+        "properties": {
+          "meta": {"$ref": "#/components/schemas/StatsMeta"},
+          "items": {"type": "array", "items": {"type": "object"}}
+        }
+      },
+      "StatsOverview": {
+        "type": "object",
+        "required": ["meta"],
+        "properties": {"meta": {"$ref": "#/components/schemas/StatsMeta"}},
+        "additionalProperties": true
+      },
+      "ScoreboardDiff": {
+        "type": "object",
+        "properties": {
+          "previous_snapshot_id": {"type": "integer", "format": "int64"},
+          "current_snapshot_id": {"type": "integer", "format": "int64"},
+          "previous_captured_at": {"$ref": "#/components/schemas/DateTime"},
+          "current_captured_at": {"$ref": "#/components/schemas/DateTime"},
+          "teams": {"type": "object", "additionalProperties": {"type": "object"}}
+        }
+      }
+    }
+  }
+}

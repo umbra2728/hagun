@@ -1,0 +1,31 @@
+[package]
+name = "hagun"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+crossterm = { version = "0.29", features = ["event-stream"] }
+ratatui = "0.30"
+clap = { version = "4", features = ["derive", "env"] }
+futures = "0.3"
+hagun-core = { path = "../core" }
+libc = "0.2"
+regex = "1"
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+shell-words = "1"
+similar = "2"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+unicode-width = "0.2"
+urlencoding = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

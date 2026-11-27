@@ -1,0 +1,15 @@
+[Unit]
+Description=Hagun exploit runner %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/hagun runners supervise --data-dir %h/.local/share/hagun/runners/%i
+Restart=always
+RestartSec=5
+RestartPreventExitStatus=0
+TimeoutStopSec=40
+
+[Install]
+WantedBy=default.target

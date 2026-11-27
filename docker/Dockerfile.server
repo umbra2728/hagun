@@ -1,0 +1,16 @@
+FROM rust:1.100-trixie AS build
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo build --release -p hagun-server
+
+FROM debian:trixie-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --create-home hagun \
+    && mkdir -p /etc/hagun /var/lib/hagun \
+    && chown -R hagun:hagun /var/lib/hagun
+COPY --from=build /build/target/release/hagun-server /usr/local/bin/hagun-server
+USER hagun
+ENTRYPOINT ["hagun-server", "serve", "--config", "/etc/hagun/hagun.toml", "--data-dir", "/var/lib/hagun"]

@@ -1,0 +1,28 @@
+name: ${HAGUN_PROJECT:-hagun}
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    environment:
+      HAGUN_API_TOKEN: ${HAGUN_API_TOKEN:?Set HAGUN_API_TOKEN in .env}
+      CHECKSYSTEM_TEAM_TOKEN: ${CHECKSYSTEM_TEAM_TOKEN:-}
+      COOKIEFARM_USERNAME: ${COOKIEFARM_USERNAME:-}
+      COOKIEFARM_PASSWORD: ${COOKIEFARM_PASSWORD:-}
+    volumes:
+      - ${HAGUN_CONFIG_DIR:-./config}:/etc/hagun:ro
+      - hagun-data:/var/lib/hagun
+    ports:
+      - "${HAGUN_BIND:-127.0.0.1}:${HAGUN_PORT:-8081}:8081"
+    restart: unless-stopped
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  hagun-data:

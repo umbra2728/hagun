@@ -1,0 +1,42 @@
+[server]
+listen = "0.0.0.0:8081"
+api_token_env = "HAGUN_API_TOKEN"
+
+[game]
+flag_regex = "[A-Z0-9]{31}="
+flag_lifetime_secs = 300
+friendly_team = "home"
+
+[runner]
+interval_secs = 10
+timeout_secs = 5
+config_poll_secs = 2
+log_tail_bytes = 65536
+submit_batch_size = 100
+
+[teams.home]
+host = "127.0.0.1"
+
+[teams.team-01]
+host = "127.0.0.2"
+
+[teams.team-02]
+host = "127.0.0.3"
+
+[services.mock]
+port = 10000
+
+[checksystem]
+driver = "mock"
+team_token_env = "CHECKSYSTEM_TEAM_TOKEN"
+
+[scoreboard]
+poll_secs = 2
+
+[storage]
+analytics_retention_secs = 2592000
+cleanup_interval_secs = 3600
+ingest_batch_size = 100
+run_reaper_grace_secs = 300
+
+[tulip]

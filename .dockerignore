@@ -1,0 +1,13 @@
+.git
+.github
+target
+data
+dist
+config
+examples
+scripts
+.env
+*.sqlite3*
+README.md
+Makefile
+docker-compose.yml
