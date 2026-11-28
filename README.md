@@ -178,6 +178,31 @@ Run periodically in the background against every configured enemy:
 hagun run --detach -- python3 /absolute/path/to/exploit.py
 ```
 
+Ready-to-copy templates:
+
+- `examples/exploit.py` generates deterministic mock flags for a local smoke run.
+- `examples/http_flag.py` fetches HTTP endpoints and extracts flags. Set `EXPLOIT_PATH=/api/notes/{id}` and `OBJECT_IDS=1,2,3` for a basic IDOR enumeration template.
+- `examples/http_flag.sh` implements the same single-request pattern with curl.
+
+Python HTTP example:
+
+```bash
+SERVICE_PORT=8080 \
+EXPLOIT_PATH='/api/notes/{id}' \
+OBJECT_IDS='1,2,3,4,5' \
+FLAG_REGEX='[A-Z0-9]{31}=' \
+hagun run --once --target team-01 -- python3 examples/http_flag.py
+```
+
+Shell equivalent for one endpoint:
+
+```bash
+SERVICE_PORT=8080 EXPLOIT_PATH=/api/notes/1 \
+hagun run --once --target team-01 -- bash examples/http_flag.sh
+```
+
+Adapt the request path and payload to the actual service vulnerability. `SERVICE_PORT`, `EXPLOIT_PATH`, `OBJECT_IDS`, `REQUEST_TIMEOUT`, and `FLAG_REGEX` are template environment variables; Hagun additionally supplies the target and runner metadata listed in `AGENTS.md`.
+
 Useful checks:
 
 ```bash
