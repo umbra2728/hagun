@@ -250,13 +250,15 @@ The unauthenticated request must return 401. The authenticated request and Hagun
 
 ## 8. Run an exploit
 
-Python and shell exploits require no build. Start with one authorized target:
+Read [`EXPLOITS.md`](EXPLOITS.md) for the complete authoring and operations guide. Python and shell exploits require no build. Omit `--target` to run one round against every configured enemy; the friendly team is excluded by default. Do not select only one potentially patched target unless the user explicitly asks.
 
 ```bash
-hagun run --once --target team-01 -- python3 examples/http_flag.py
+hagun run --once --name notes-idor --service notes --concurrency 8 --timeout 10 -- python3 /absolute/path/to/http_flag.py
 ```
 
-Start a detached periodic runner only after the one-target run succeeds:
+`--once` means one round against all selected targets, not one process. Default concurrency equals the target count, so set it deliberately.
+
+Start a detached periodic runner against the same complete target set:
 
 ```bash
 hagun run --detach -- python3 /absolute/path/to/exploit.py

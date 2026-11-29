@@ -18,6 +18,8 @@ Tulip fork: <https://github.com/umbra2728/tulip>.
 
 ## Exploit examples
 
+Read **[EXPLOITS.md](EXPLOITS.md)** for the exploit contract, examples, and the fastest all-enemy run workflow.
+
 - `examples/exploit.py` — deterministic mock flags.
 - `examples/http_flag.py` — Python HTTP/IDOR template.
 - `examples/http_flag.sh` — curl HTTP template.
@@ -25,7 +27,7 @@ Tulip fork: <https://github.com/umbra2728/tulip>.
 The target is appended to the exploit command; flags are read from stdout.
 
 ```bash
-hagun run --once --target team-01 -- python3 examples/exploit.py
+hagun run --once -- python3 examples/exploit.py
 hagun tui
 ```
 

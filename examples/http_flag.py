@@ -38,7 +38,7 @@ def main() -> int:
             continue
         flags.update(match.group(0) for match in re.finditer(flag_regex, body))
     for flag in sorted(flags):
-        print(flag)
+        print(flag, flush=True)
     return int(failed)
 
 
