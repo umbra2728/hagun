@@ -215,7 +215,7 @@
       "StatsTeam": {"name": "team", "in": "query", "schema": {"type": "string"}},
       "StatsService": {"name": "service", "in": "query", "schema": {"type": "string"}},
       "StatsExploit": {"name": "exploit", "in": "query", "schema": {"type": "string"}},
-      "StatsSource": {"name": "source", "in": "query", "schema": {"type": "string", "enum": ["forcad_live", "skipper_public", "hackerdom_live", "themis_internal", "hagun_submission"]}},
+      "StatsSource": {"name": "source", "in": "query", "schema": {"type": "string", "enum": ["forcad_live", "skipper_public", "hackerdom_live", "mctf_live", "themis_internal", "hagun_submission"]}},
       "StatsMine": {"name": "mine", "in": "query", "schema": {"type": "boolean", "default": false}}
     },
     "responses": {

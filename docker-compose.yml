@@ -10,11 +10,13 @@ services:
       CHECKSYSTEM_TEAM_TOKEN: ${CHECKSYSTEM_TEAM_TOKEN:-}
       COOKIEFARM_USERNAME: ${COOKIEFARM_USERNAME:-}
       COOKIEFARM_PASSWORD: ${COOKIEFARM_PASSWORD:-}
+      TULIP_USERNAME: ${TULIP_USERNAME:-}
+      TULIP_PASSWORD: ${TULIP_PASSWORD:-}
     volumes:
       - ${HAGUN_CONFIG_DIR:-./config}:/etc/hagun:ro
       - hagun-data:/var/lib/hagun
     ports:
-      - "${HAGUN_BIND:-127.0.0.1}:${HAGUN_PORT:-8081}:8081"
+      - "${HAGUN_BIND:-0.0.0.0}:${HAGUN_PORT:-8081}:8081"
     restart: unless-stopped
     stop_grace_period: 40s
     healthcheck:

@@ -531,7 +531,7 @@ struct StatsAttackArgs {
     limit: i64,
     #[arg(
         long,
-        help = "Attack source: forcad_live, skipper_public, hackerdom_live, themis_internal, or hagun_submission"
+        help = "Attack source: forcad_live, skipper_public, hackerdom_live, mctf_live, themis_internal, or hagun_submission"
     )]
     source: Option<String>,
     #[arg(long, help = "Show only attacks credited to the friendly team")]

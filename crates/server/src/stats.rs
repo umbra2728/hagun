@@ -149,6 +149,7 @@ fn live_attack_source(config: &Config) -> Option<&'static str> {
         DriverKind::Forcad => Some("forcad_live"),
         DriverKind::Skipper => Some("skipper_public"),
         DriverKind::Hackerdom => Some("hackerdom_live"),
+        DriverKind::Mctf => Some("mctf_live"),
         DriverKind::Themis => Some("themis_internal"),
         _ => None,
     }
@@ -579,6 +580,7 @@ pub async fn attacks(
             "forcad_live",
             "skipper_public",
             "hackerdom_live",
+            "mctf_live",
             "themis_internal",
             "hagun_submission",
         ]

@@ -10,6 +10,7 @@ mod hackerdom;
 mod hackerdom_live;
 mod health;
 mod live;
+mod mctf;
 mod runners;
 mod sandcastle;
 mod server;

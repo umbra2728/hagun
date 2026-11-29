@@ -83,6 +83,7 @@ pub async fn serve(config_path: PathBuf, data_dir: PathBuf) -> Result<()> {
         spawn_forcad_live(state.clone(), shutdown_rx.clone()),
         spawn_skipper_live(state.clone(), shutdown_rx.clone()),
         spawn_hackerdom_live(state.clone(), shutdown_rx.clone()),
+        spawn_mctf_live(state.clone(), shutdown_rx.clone()),
         spawn_themis_live(state.clone(), shutdown_rx.clone()),
         spawn_tulip_collection(state.clone(), shutdown_rx.clone()),
         spawn_storage_maintenance(state.clone(), shutdown_rx),
@@ -264,6 +265,7 @@ async fn build_driver(config: &Config) -> Result<Arc<dyn Checksystem>> {
                 ))
             }
         }
+        DriverKind::Mctf => Ok(Arc::new(crate::mctf::Mctf::new(check)?)),
         DriverKind::Sandcastle => {
             let team_id = config.game.friendly_team.parse::<i64>().unwrap_or(1);
             Ok(Arc::new(crate::sandcastle::Sandcastle::new(
@@ -870,10 +872,13 @@ async fn transaction_replay(
 }
 
 async fn tulip_client(state: &Arc<AppState>) -> Result<TulipClient, ApiError> {
-    let url = state.config.read().await.config.tulip.api_url.clone();
-    let url =
-        url.ok_or_else(|| ApiError::BadRequest("tulip.api_url is not configured".to_owned()))?;
-    TulipClient::new(&url).map_err(ApiError::from)
+    let config = state.config.read().await.config.tulip.clone();
+    if config.api_url.is_none() {
+        return Err(ApiError::BadRequest(
+            "tulip.api_url is not configured".to_owned(),
+        ));
+    }
+    TulipClient::from_config(&config).map_err(ApiError::from)
 }
 
 fn spawn_config_watcher(
@@ -1178,16 +1183,63 @@ fn spawn_hackerdom_live(
             if driver_kind == DriverKind::Hackerdom
                 && let Some(url) = scoreboard_url
             {
-                let result = async {
-                    let collector = crate::hackerdom_live::HackerDomLive::new(&url)?;
-                    collector
-                        .collect_connection(&state.store, &state.health)
-                        .await
+                tokio::select! {
+                    result = async {
+                        let collector = crate::hackerdom_live::HackerDomLive::new(&url)?;
+                        collector
+                            .collect_connection(&state.store, &state.health)
+                            .await
+                    } => {
+                        if let Err(error) = result {
+                            state.health.error("hackerdom_live", &error.to_string());
+                            tracing::warn!(%error, "HackerDom live event collection disconnected");
+                        }
+                    }
+                    _ = shutdown.changed() => break,
                 }
-                .await;
-                if let Err(error) = result {
-                    state.health.error("hackerdom_live", &error.to_string());
-                    tracing::warn!(%error, "HackerDom live event collection disconnected");
+            }
+            if tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => false,
+                _ = shutdown.changed() => true,
+            } {
+                break;
+            }
+        }
+    })
+}
+
+fn spawn_mctf_live(
+    state: Arc<AppState>,
+    mut shutdown: watch::Receiver<bool>,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        loop {
+            if *shutdown.borrow() {
+                break;
+            }
+            let (driver_kind, scoreboard_url) = {
+                let config = state.config.read().await;
+                (
+                    config.config.checksystem.driver,
+                    config.config.checksystem.scoreboard_url.clone(),
+                )
+            };
+            if driver_kind == DriverKind::Mctf
+                && let Some(url) = scoreboard_url
+            {
+                tokio::select! {
+                    result = async {
+                        let collector = crate::mctf::MctfLive::new(&url)?;
+                        collector
+                            .collect_connection(&state.store, &state.health)
+                            .await
+                    } => {
+                        if let Err(error) = result {
+                            state.health.error("mctf_live", &error.to_string());
+                            tracing::warn!(%error, "MCTF live event collection disconnected");
+                        }
+                    }
+                    _ = shutdown.changed() => break,
                 }
             }
             if tokio::select! {
@@ -1219,16 +1271,19 @@ fn spawn_themis_live(
             if driver_kind == DriverKind::Themis
                 && let Some(url) = scoreboard_url
             {
-                let result = async {
-                    let collector = crate::themis_live::ThemisLive::new(&url)?;
-                    collector
-                        .collect_connection(&state.store, &state.health)
-                        .await
-                }
-                .await;
-                if let Err(error) = result {
-                    state.health.error("themis_internal", &error.to_string());
-                    tracing::warn!(%error, "Themis internal event collection disconnected");
+                tokio::select! {
+                    result = async {
+                        let collector = crate::themis_live::ThemisLive::new(&url)?;
+                        collector
+                            .collect_connection(&state.store, &state.health)
+                            .await
+                    } => {
+                        if let Err(error) = result {
+                            state.health.error("themis_internal", &error.to_string());
+                            tracing::warn!(%error, "Themis internal event collection disconnected");
+                        }
+                    }
+                    _ = shutdown.changed() => break,
                 }
             }
             if tokio::select! {
@@ -1251,10 +1306,10 @@ fn spawn_tulip_collection(
             if *shutdown.borrow() {
                 break;
             }
-            let (api_url, poll_secs, overlap_secs, services) = {
+            let (tulip, poll_secs, overlap_secs, services) = {
                 let config = state.config.read().await;
                 (
-                    config.config.tulip.api_url.clone(),
+                    config.config.tulip.clone(),
                     config.config.tulip.poll_secs,
                     config.config.tulip.overlap_secs,
                     config
@@ -1265,8 +1320,8 @@ fn spawn_tulip_collection(
                         .collect::<Vec<_>>(),
                 )
             };
-            if let Some(api_url) = api_url {
-                match TulipClient::new(&api_url) {
+            if tulip.api_url.is_some() {
+                match TulipClient::from_config(&tulip) {
                     Ok(client) => {
                         let targets = if services.is_empty() {
                             vec![(None, None)]

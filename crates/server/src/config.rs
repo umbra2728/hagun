@@ -73,6 +73,7 @@ pub enum DriverKind {
     Themis,
     Cookiefarm,
     Sandcastle,
+    Mctf,
     Mock,
 }
 
@@ -113,6 +114,8 @@ impl Default for ScoreboardConfig {
 pub struct TulipConfig {
     pub api_url: Option<String>,
     pub web_url: Option<String>,
+    pub username_env: Option<String>,
+    pub password_env: Option<String>,
     pub poll_secs: u64,
     pub overlap_secs: u64,
 }
@@ -122,6 +125,8 @@ impl Default for TulipConfig {
         Self {
             api_url: None,
             web_url: None,
+            username_env: None,
+            password_env: None,
             poll_secs: 5,
             overlap_secs: 60,
         }
@@ -182,7 +187,8 @@ impl Config {
             DriverKind::Forcad
             | DriverKind::Skipper
             | DriverKind::Hackerdom
-            | DriverKind::Sandcastle => {
+            | DriverKind::Sandcastle
+            | DriverKind::Mctf => {
                 validate_url(
                     self.checksystem.submit_url.as_deref(),
                     "checksystem.submit_url",
@@ -233,6 +239,22 @@ impl Config {
         }
         if let Some(url) = self.tulip.web_url.as_deref() {
             validate_url(Some(url), "tulip.web_url")?;
+        }
+        if self.tulip.username_env.is_some() != self.tulip.password_env.is_some() {
+            bail!("tulip.username_env and tulip.password_env must be configured together");
+        }
+        if self
+            .tulip
+            .username_env
+            .as_deref()
+            .is_some_and(str::is_empty)
+            || self
+                .tulip
+                .password_env
+                .as_deref()
+                .is_some_and(str::is_empty)
+        {
+            bail!("tulip authentication environment names cannot be empty");
         }
         if self.tulip.poll_secs == 0 || self.tulip.overlap_secs == 0 {
             bail!("tulip poll and overlap intervals must be positive");
