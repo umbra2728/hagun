@@ -2,6 +2,8 @@ name: ${HAGUN_PROJECT:-hagun}
 
 services:
   server:
+    image: ${HAGUN_IMAGE:-ghcr.io/umbra2728/hagun-server:latest}
+    pull_policy: always
     build:
       context: .
       dockerfile: docker/Dockerfile.server

@@ -54,7 +54,7 @@ Hagun API listens on `0.0.0.0:8081` by default. It must be reachable by clients 
 
 Do not install system Caddy or generate a bcrypt hash manually. Tulip's Compose already includes Caddy and generates the hash inside its container.
 
-Build only for a first deployment, source/dependency changes, or an explicit update. Do not rebuild for configuration changes, documentation edits, or routine checks.
+Pull prebuilt GHCR images by default. Build locally only for source/dependency changes or when no suitable image exists. Do not rebuild for configuration changes, documentation edits, or routine checks.
 
 ## 4. Install Hagun server
 
@@ -147,10 +147,11 @@ team_token_env = "CHECKSYSTEM_TEAM_TOKEN"
 
 CookieFarm login can use `username_env = "COOKIEFARM_USERNAME"` and `password_env = "COOKIEFARM_PASSWORD"` instead of a JWT.
 
-Start the server and build its image once:
+Pull the prebuilt server image and start it:
 
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker compose ps
 curl -fsS http://SERVER:8081/api/v1/health
 ```
@@ -214,7 +215,8 @@ Configure PCAP ingestion and game settings in `.env` and `services/api/configura
 Start the complete stack:
 
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker compose ps
 ```
 
@@ -301,7 +303,8 @@ For a requested Hagun update:
 ```bash
 cd hagun
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 For a requested Tulip update:
@@ -309,7 +312,8 @@ For a requested Tulip update:
 ```bash
 cd tulip
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 Preserve `.env`, local configuration, credentials, and data volumes. Documentation-only and configuration-only work does not require a build or broad test suite.
