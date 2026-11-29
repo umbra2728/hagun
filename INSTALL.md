@@ -18,7 +18,7 @@ If a command or Docker is unavailable, report it and ask before installing or st
 Reuse healthy components:
 
 - Existing Hagun: obtain its API URL and token, then verify `/api/v1/health`; do not clone or rebuild it.
-- Existing Tulip: obtain its HTTPS URL and credentials, then verify authenticated access and fresh flows; do not deploy another Tulip.
+- Existing Tulip: obtain its HTTP URL and credentials, then verify authenticated access and fresh flows; do not deploy another Tulip.
 
 ## 2. Required inputs
 
@@ -38,7 +38,7 @@ For Hagun client:
 
 For Tulip, which is required by default:
 
-- Real HTTPS hostname and permission to use ports 80/443.
+- Tulip server IP and permission to expose port 3000 with Basic Auth.
 - New Tulip username/password, or credentials for an existing instance.
 - PCAP source and vulnbox/service settings.
 
@@ -118,8 +118,8 @@ team_token_env = "CHECKSYSTEM_TEAM_TOKEN"
 poll_secs = 5
 
 [tulip]
-api_url = "https://TULIP_HOST/api"
-web_url = "https://TULIP_HOST"
+api_url = "http://TULIP_IP:3000/api"
+web_url = "http://TULIP_IP:3000"
 username_env = "TULIP_USERNAME"
 password_env = "TULIP_PASSWORD"
 poll_secs = 5
@@ -203,13 +203,11 @@ Use the generated password in both Tulip and Hagun. Edit Tulip's `.env`:
 ```dotenv
 TULIP_USERNAME="hagun"
 TULIP_PASSWORD="PASTE_THE_STRONG_TULIP_PASSWORD"
-TULIP_SITE_ADDRESS="TULIP_HOST"
 TULIP_BIND_ADDRESS="0.0.0.0"
-TULIP_HTTP_PORT=80
-TULIP_HTTPS_PORT=443
+TULIP_PORT=3000
 ```
 
-`TULIP_HOST` must be a real DNS hostname pointing to the Tulip server, not an IP placeholder or the example domain. Inbound ports 80/443 must be reachable so Caddy can issue and renew its certificate.
+Replace `TULIP_IP` with the Tulip server IP. Caddy listens on port 3000 on every interface by default; no DNS or HTTPS configuration is needed. Restrict access to trusted team networks with firewall rules because HTTP does not encrypt traffic.
 
 Configure PCAP ingestion and game settings in `.env` and `services/api/configurations.py`. At minimum set `TRAFFIC_DIR_HOST`, `FLAG_REGEX`, `TICK_START`, `TICK_LENGTH`, `VM_IP`, `TEAM_ID`, and the service addresses. Deliver current `tcpdump`/Suricata captures to `TRAFFIC_DIR_HOST`; Tulip does not produce useful flows without them.
 
@@ -230,21 +228,21 @@ Use the same plain Tulip credentials in Hagun's `.env` and this configuration:
 
 ```toml
 [tulip]
-api_url = "https://TULIP_HOST/api"
-web_url = "https://TULIP_HOST"
+api_url = "http://TULIP_IP:3000/api"
+web_url = "http://TULIP_IP:3000"
 username_env = "TULIP_USERNAME"
 password_env = "TULIP_PASSWORD"
 poll_secs = 5
 overlap_secs = 60
 ```
 
-The hostname must be reachable from inside the Hagun container. Container `127.0.0.1` is not the Tulip host. Apply the configuration to the existing Hagun deployment without replacing its data volume.
+The IP must be reachable from inside the Hagun container. Container `127.0.0.1` is not the Tulip host. Apply the configuration to the existing Hagun deployment without replacing its data volume.
 
 Verify the complete path:
 
 ```bash
-curl -i https://TULIP_HOST/api/services
-curl -fsS -u hagun https://TULIP_HOST/api/services
+curl -i http://TULIP_IP:3000/api/services
+curl -fsS -u hagun http://TULIP_IP:3000/api/services
 hagun traffic search --limit 1
 ```
 

@@ -6,7 +6,7 @@ Hagun is an Attack/Defense CTF farm with autonomous exploit runners, offline fla
 
 - **Hagun server:** token-protected API, flag submission, checksystem adapters, statistics, and Docker storage.
 - **Hagun client:** local CLI/TUI and exploit runners on your machine.
-- **Tulip:** separate traffic-analysis stack, installed by default from our preconfigured fork with Caddy and Basic Auth inside Docker Compose.
+- **Tulip:** separate traffic-analysis stack, installed by default from our preconfigured fork with Caddy and Basic Auth inside Docker Compose on the familiar port `3000`.
 
 Supported checksystems: ForcAD, Skipper, HackerDom, FAUST, Themis, CookieFarm, Sandcastle, M*CTF, and mock.
 
@@ -31,4 +31,4 @@ hagun tui
 
 ## Security
 
-Hagun API uses a Bearer token and listens on `0.0.0.0:8081` by default. Tulip is protected by HTTPS Basic Auth through its own Caddy container. Never commit `.env`, tokens, passwords, client configs, PCAPs, or captured flags.
+Hagun API uses a Bearer token and listens on `0.0.0.0:8081` by default. Tulip uses HTTP Basic Auth through its own Caddy container at `http://TULIP_IP:3000`; no DNS or HTTPS setup is required. Restrict Tulip access to trusted team networks. Never commit `.env`, tokens, passwords, client configs, PCAPs, or captured flags.
